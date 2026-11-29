@@ -12,6 +12,9 @@ test('drags a selected arrow tip onto a shape and docks it', async ({ page }) =>
   const rect = (await scene(page)).elements[0]!
 
   await pickTool(page, 'Arrow (5)')
+  // This spec exercises straight-arrow tip handles and inside binding;
+  // elbow is the default, so pin the curved type explicitly.
+  await page.getByRole('radio', { name: 'Curved arrow' }).click()
   await drag(page, at(box, 380, 210), at(box, 480, 210))
   await expect.poll(async () => (await scene(page)).elements.length).toBe(2)
   // The arrow stays selected after its draw, its tips show point handles.
@@ -89,6 +92,9 @@ test('finishes the draft with a double-click, dropping the temp tip', async ({ p
   const box = await canvasBox(page)
 
   await pickTool(page, 'Arrow (5)')
+  // Multi-point drafting is a straight-arrow gesture; elbow is the default,
+  // so pin the curved type explicitly.
+  await page.getByRole('radio', { name: 'Curved arrow' }).click()
   await page.mouse.click(at(box, 100, 150).x, at(box, 100, 150).y)
   await page.mouse.click(at(box, 300, 250).x, at(box, 300, 250).y)
   // The second press of the double-click retreats the temp point; the

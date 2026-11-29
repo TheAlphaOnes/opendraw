@@ -51,31 +51,36 @@ test('A cycles the arrow type while the arrow tool is armed', async ({ page }) =
   await openEditor(page)
   await pickTool(page, 'Arrow (5)')
   const radio = (name: string) => page.getByRole('radio', { name })
-  // Curved is the default, as in Excalidraw (currentItemArrowType: round).
-  await expect(radio('Curved arrow')).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('a')
+  // Elbow is opendraw's default; A cycles elbow -> sharp -> round -> elbow.
   await expect(radio('Elbow arrow')).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('a')
   await expect(radio('Sharp arrow')).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('a')
   await expect(radio('Curved arrow')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('a')
+  await expect(radio('Elbow arrow')).toHaveAttribute('aria-checked', 'true')
 })
 
-test('changes a selected arrow to elbow and back as one undo step each', async ({ page }) => {
+test('changes a selected arrow between elbow and curved as one undo step each', async ({ page }) => {
   await openEditor(page)
   const box = await canvasBox(page)
   await pickTool(page, 'Arrow (5)')
   await drag(page, at(box, 200, 200), at(box, 420, 320))
   await expect.poll(async () => (await scene(page)).elements.length).toBe(1)
 
-  await page.getByRole('radio', { name: 'Elbow arrow' }).click()
-  await expect.poll(async () => (await scene(page)).elements[0]!.elbowed).toBe(true)
+  // Elbow is the default, so the drawn arrow is already routed.
+  expect((await scene(page)).elements[0]!.elbowed).toBe(true)
   expect(isOrthogonal((await scene(page)).elements[0]!.points!)).toBe(true)
 
   await page.getByRole('radio', { name: 'Curved arrow' }).click()
   await expect.poll(async () => (await scene(page)).elements[0]!.roundness).toBe('round')
   expect((await scene(page)).elements[0]!.elbowed).toBeFalsy()
 
-  await page.keyboard.press('Control+z')
+  await page.getByRole('radio', { name: 'Elbow arrow' }).click()
   await expect.poll(async () => (await scene(page)).elements[0]!.elbowed).toBe(true)
+  expect(isOrthogonal((await scene(page)).elements[0]!.points!)).toBe(true)
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await scene(page)).elements[0]!.roundness).toBe('round')
+  expect((await scene(page)).elements[0]!.elbowed).toBeFalsy()
 })

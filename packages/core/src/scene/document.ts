@@ -98,8 +98,9 @@ export const DEFAULT_APP_STATE: OpenDrawAppState = {
   textStyle: { ...DEFAULT_TEXT_STYLE },
   shapeRoundness: 'round',
   arrowheads: { start: null, end: 'arrow' },
-  // Excalidraw's defaults: rounded shapes and lines, round arrows.
-  arrowType: 'round',
+  // Elbow arrows are opendraw's default (a deliberate product choice;
+  // Excalidraw defaults to round). A cycles elbow -> sharp -> round -> elbow.
+  arrowType: 'elbow',
   stickyNoteStyle: { strokeColor: DEFAULT_STICKY_NOTE_STROKE, backgroundColor: DEFAULT_STICKY_NOTE_BG },
 }
 

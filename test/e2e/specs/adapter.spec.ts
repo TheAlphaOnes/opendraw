@@ -81,7 +81,11 @@ test('arms tools from the keyboard', async ({ page }) => {
 test('picks the arrow type and draws an elbow arrow', async ({ page }) => {
   await page.getByRole('button', { name: 'Arrow (5)' }).click()
   const picker = page.getByRole('radiogroup', { name: 'Arrow type' })
-  // Curved is the default; A cycles curved, elbow, sharp (Excalidraw).
+  // Elbow is the default; A cycles elbow, sharp, round (opendraw's choice).
+  await expect(picker.getByRole('radio', { name: 'Elbow arrow' })).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('a')
+  await expect(picker.getByRole('radio', { name: 'Sharp arrow' })).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('a')
   await expect(picker.getByRole('radio', { name: 'Curved arrow' })).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('a')
   await expect(picker.getByRole('radio', { name: 'Elbow arrow' })).toHaveAttribute('aria-checked', 'true')
