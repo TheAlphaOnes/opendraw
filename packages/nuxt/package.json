@@ -1,6 +1,6 @@
 {
   "name": "@opendrawjs/nuxt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Excalidraw-style hand-drawn canvas for Nuxt 4 \u2014 a drop-in <OpenDraw /> editor module.",
   "keywords": [
     "opendraw",

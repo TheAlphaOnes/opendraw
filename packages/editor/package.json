@@ -1,6 +1,6 @@
 {
   "name": "@opendrawjs/editor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-free opendraw editor: the canvas session (pointer, keyboard, rendering, text editing), the action registry and editor state. Framework adapters (@opendrawjs/nuxt, \u2026) are thin layers over it.",
   "keywords": [
     "opendraw",

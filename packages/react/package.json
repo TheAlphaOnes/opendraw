@@ -1,6 +1,6 @@
 {
   "name": "@opendrawjs/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React adapter for opendraw: <OpenDraw>, <OpenDrawCanvas> and hooks over the framework-free @opendrawjs/editor.",
   "keywords": [
     "opendraw",

@@ -1,6 +1,6 @@
 {
   "name": "@opendrawjs/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-agnostic canvas engine behind opendraw \u2014 element model, scene store, history, geometry and hand-drawn rendering.",
   "keywords": [
     "opendraw",
