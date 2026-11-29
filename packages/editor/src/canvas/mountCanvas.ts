@@ -93,9 +93,14 @@ export function mountCanvas(editor: EditorController, options: MountCanvasOption
     }
   }
   const onPointerMove = (event: PointerEvent): void => {
-    if (!touch.move(event)) {
-      onCanvasPointerMove(rt, laser, event)
+    if (touch.move(event)) {
+      return
     }
+    // A high-frequency pointer (trackpad, pen, touch) delivers several
+    // positions per frame; the browser coalesces them into one event. Feed
+    // the whole batch so freedraw strokes and the eraser keep their detail.
+    const coalesced = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : []
+    onCanvasPointerMove(rt, laser, event, coalesced.length > 1 ? coalesced : undefined)
   }
   const onPointerUp = (event: PointerEvent): void => {
     if (!touch.up(event)) {

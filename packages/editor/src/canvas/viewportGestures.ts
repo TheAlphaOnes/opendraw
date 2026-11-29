@@ -25,27 +25,44 @@ export function onCanvasWheel(rt: CanvasRuntime, event: WheelEvent): void {
     return
   }
   const { ctx } = rt
-  if (event.ctrlKey || event.metaKey) {
+  // Wheel deltas arrive in pixels (trackpads), lines (Firefox mice) or
+  // pages; normalize so one notch pans the same distance everywhere.
+  const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(1, rt.host.clientHeight) : 1
+  const deltaX = event.deltaX * scale
+  const deltaY = event.deltaY * scale
+  if (deltaX === 0 && deltaY === 0) {
+    return
+  }
+  const zoomModifier = event.ctrlKey || event.metaKey
+  // A horizontal-only wheel (a sideways two-finger scroll, a tilt wheel)
+  // has nothing to zoom by; it follows the pan mappings below.
+  if (zoomModifier && !event.shiftKey && deltaY !== 0) {
     // Excalidraw parity (App.wheel.ts `zoomBy`): the delta clamps to one
     // step, the zoom moves linearly by it, and a small trackpad delta gets
     // amplified by how far past 100% the canvas already is, so a wheel
     // notch is a fixed step and a pinch accelerates smoothly. zoomAt
     // anchors the new zoom at the cursor and clamps to [MIN_ZOOM, MAX_ZOOM].
-    const sign = Math.sign(event.deltaY)
-    const absDelta = Math.abs(event.deltaY)
+    const sign = Math.sign(deltaY)
+    const absDelta = Math.abs(deltaY)
     const maxStep = WHEEL_ZOOM_STEP * 100
-    const delta = absDelta > maxStep ? maxStep * sign : event.deltaY
+    const delta = absDelta > maxStep ? maxStep * sign : deltaY
     const zoom = ctx.viewport.zoom
     let nextZoom = zoom - delta / 100
     nextZoom += Math.log10(Math.max(1, zoom)) * -sign * Math.min(1, absDelta / 20)
     ctx.zoomAt(rt.toHost(event), nextZoom)
     return
   }
+  // Shift pans horizontally; ctrl/cmd+shift pans vertically (Excalidraw's
+  // App.wheel.ts mappings). A Mac trackpad often reports the gesture as
+  // deltaX, so fall back to it when deltaY is zero.
   if (event.shiftKey) {
-    ctx.panBy(-event.deltaY, 0)
+    const delta = deltaY || deltaX
+    ctx.panBy(zoomModifier ? 0 : -delta, zoomModifier ? -delta : 0)
     return
   }
-  ctx.panBy(0, -event.deltaY)
+  // Two-finger scroll pans both axes, 1:1 with the fingers. Dropping
+  // deltaX here made horizontal trackpad scrolling do nothing.
+  ctx.panBy(-deltaX, -deltaY)
 }
 
 /** Dropped image files land under the pointer. */

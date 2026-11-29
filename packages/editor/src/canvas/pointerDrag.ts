@@ -17,6 +17,7 @@ import {
   resizeMultipleElements,
   resizeSingleElement,
   rotateElements,
+  screenToScene,
 } from '@opendrawjs/core'
 
 import { trackDraftPointer } from './linearDraft.js'
@@ -26,6 +27,27 @@ import type { Interaction } from './runtime.js'
 import { eraseAlong, pressureOf } from './pointerPress.js'
 import { setModifiers, type CanvasRuntime } from './runtime.js'
 import type { LaserTrail } from './laserTrail.js'
+
+/**
+ * The pointer events a move actually carries: the browser coalesces
+ * high-frequency samples into one event, and `getCoalescedEvents()` hands
+ * them back. The dispatched event is appended when the browser's list does
+ * not include it, so the last sample is never lost.
+ */
+function pointerBatch(event: PointerEvent, coalesced?: readonly PointerEvent[]): readonly PointerEvent[] {
+  if (!coalesced || coalesced.length === 0) {
+    return [event]
+  }
+  const last = coalesced[coalesced.length - 1]!
+  return last.clientX === event.clientX && last.clientY === event.clientY ? coalesced : [...coalesced, event]
+}
+
+/** One scene point per event, with a single host-rect read for the batch. */
+function scenePointsOf(rt: CanvasRuntime, events: readonly PointerEvent[]): Point[] {
+  const rect = rt.host.getBoundingClientRect()
+  const viewport = rt.ctx.viewport
+  return events.map((event) => screenToScene({ x: event.clientX - rect.left, y: event.clientY - rect.top }, viewport))
+}
 
 /**
  * Binding follow-through after a drag: lines and arrows bound to any of the
@@ -79,7 +101,12 @@ function handleIdleHover(rt: CanvasRuntime, scenePoint: Point): void {
   }
 }
 
-export function onCanvasPointerMove(rt: CanvasRuntime, laser: LaserTrail, event: PointerEvent): void {
+export function onCanvasPointerMove(
+  rt: CanvasRuntime,
+  laser: LaserTrail,
+  event: PointerEvent,
+  coalesced?: readonly PointerEvent[],
+): void {
   const { ctx } = rt
   setModifiers(rt, event)
   const current = rt.interaction.value
@@ -156,7 +183,16 @@ export function onCanvasPointerMove(rt: CanvasRuntime, laser: LaserTrail, event:
       if (!el || !isFreedrawElement(el)) {
         return
       }
-      const points = [...el.points, [scenePoint.x - el.x, scenePoint.y - el.y, pressureOf(event)]]
+      // Every coalesced sample becomes a point, appended in one mutation:
+      // a fast trackpad or pen stroke keeps its curve instead of collapsing
+      // to one segment per animation frame.
+      const batch = pointerBatch(event, coalesced)
+      const scenePoints = scenePointsOf(rt, batch)
+      const points = [...el.points]
+      for (let i = 0; i < batch.length; i++) {
+        const point = scenePoints[i]!
+        points.push([point.x - el.x, point.y - el.y, pressureOf(batch[i]!)])
+      }
       ctx.doc.forceUpdateElement(el.id, { points })
       return
     }
@@ -229,12 +265,20 @@ export function onCanvasPointerMove(rt: CanvasRuntime, laser: LaserTrail, event:
       followBindings(rt, current.originals)
       return
     }
-    case 'erasing':
-      eraseAlong(rt, current.lastScene, scenePoint)
-      current.lastScene = scenePoint
+    case 'erasing': {
+      // The eraser sweeps every coalesced sample, so a fast stroke does not
+      // skip elements between frames.
+      for (const point of scenePointsOf(rt, pointerBatch(event, coalesced))) {
+        eraseAlong(rt, current.lastScene, point)
+        current.lastScene = point
+      }
       return
-    case 'laser':
-      laser.extend(scenePoint)
+    }
+    case 'laser': {
+      for (const point of scenePointsOf(rt, pointerBatch(event, coalesced))) {
+        laser.extend(point)
+      }
       return
+    }
   }
 }
